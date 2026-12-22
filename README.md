@@ -1,18 +1,27 @@
-# jpz_sentry Module
+# jpz_sentry
 
-## Overview
-The `jpz_sentry` module is a PrestaShop module designed to integrate Sentry for error tracking and monitoring. This module provides a configuration page where users can input their SENTRY_CODE.
+Manda gli errori che bloccano le pagine del negozio (500) a un server compatibile con Sentry: sentry.io oppure un GlitchTip proprio. Il server si sceglie con il DSN, nella configurazione del modulo; con il DSN vuoto non parte nulla.
 
-## Installation
-1. Download the `jpz_sentry` module.
-2. Upload the module to your PrestaShop installation via the Modules section.
-3. Install the module from the Modules page in the PrestaShop back office.
+## Cosa viene inviato
 
-## Configuration
-After installation, navigate to the module's configuration page to enter your SENTRY_CODE. This code is essential for connecting your PrestaShop store to Sentry.
+- tipo di errore, messaggio, file e riga, stack trace senza argomenti;
+- metodo e percorso della pagina, più i parametri tecnici `controller`, `fc`, `module`, `configure`, `action`;
+- versioni di PrestaShop, PHP e librerie.
 
-## Usage
-Once configured, the module will automatically send error reports to Sentry, allowing you to monitor and manage errors effectively.
+Non vengono inviati cookie, intestazioni, corpo delle richieste, IP o utente. Email, IP, token, numeri lunghi e valori nelle query SQL dentro i messaggi vengono sostituiti (`src/EventScrubber.php`).
 
-## Support
-For support, please contact the module author or refer to the documentation provided in the module's directory.
+## Cosa viene catturato
+
+| Errore | Come |
+| --- | --- |
+| Fatal error ed eccezioni non gestite | SDK di Sentry |
+| Eccezioni PrestaShop nel front office | lette a fine richiesta da `var/logs/AAAAMMGG_exception.log` (`src/ExceptionLog.php`) |
+| Eccezioni nel back office | `src/KernelExceptionListener.php` |
+
+Restano fuori warning e deprecation, e i guasti che avvengono prima che parta la pagina (per esempio database irraggiungibile o back office che non si avvia).
+
+## Librerie
+
+`vendor/` non è nel repo: senza, il modulo resta spento. Installare sempre lo zip fatto con `command/make-module-release.sh`, non quello di GitHub.
+
+`psr/http-message` è bloccato alla 1.x, la stessa di PrestaShop, e l'autoloader va in coda (`prepend-autoloader: false`). Con la 2.x in testa si rompevano i moduli che usano `guzzlehttp/psr7` 1.x: "Declaration of … must be compatible", errore 500.
